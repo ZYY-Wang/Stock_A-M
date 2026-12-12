@@ -7,13 +7,15 @@
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install --no-deps -e .
+Copy-Item config.example.toml config.toml
 .venv\Scripts\python -m stock_monitor.cli
 ```
 
 ## 可视化仪表盘
 
 ```powershell
-python -m stock_monitor.web --root "C:\Users\WZYY\Documents\ChatGPT\stock monitor"
+.venv\Scripts\python -m stock_monitor.web --root .
 ```
 
 浏览器打开 `http://127.0.0.1:8765`。点击“立即刷新”会保存全市场和行业板块快照；点击热力图或排行榜可查看板块成分股，并可把板块或个股加入三个月关注池。首次运行只有今日数据，3日、5日、20日轮动指标会随快照逐步形成。
@@ -40,7 +42,7 @@ python -m stock_monitor.web --root "C:\Users\WZYY\Documents\ChatGPT\stock monito
 
 ## 配置
 
-编辑 `config.toml` 可以调整主要指数、连续天数阈值、榜单数量，以及是否排除 ST 股票。
+从 `config.example.toml` 复制一份 `config.toml`，再按需调整主要指数、连续天数阈值、榜单数量，以及是否排除 ST 股票。`config.toml` 只保存在本地。
 
 ## Windows 定时任务
 
