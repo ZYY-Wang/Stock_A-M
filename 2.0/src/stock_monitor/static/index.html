@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>板块雷达</title>
+  <link rel="stylesheet" href="/app.css?v=20261012-candidate-pool">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+</head>
+<body>
+  <header>
+    <div><h1>板块雷达</h1><p id="stamp">上次更新时间：等待数据</p></div>
+    <nav><button class="active" data-page="radar">板块雷达</button><button data-page="watch">关注池</button><button data-page="candidate">关注候选板块</button><button data-page="machine">机选关注</button><button id="refresh-notices-link" data-page="notices">刷新通知</button><a class="nav-tool-link" href="/dfcf-test" title="打开东方财富数据源诊断">数据源诊断</a></nav>
+    <button id="refresh">立即刷新</button>
+  </header>
+  <main>
+    <section class="panel search-panel">
+      <form id="stock-search-form"><label for="stock-search">搜索股票</label><input id="stock-search" type="search" maxlength="80" placeholder="输入股票名称或代码，如 华工科技 / 000988" autocomplete="off"><button type="submit">搜索</button></form>
+      <div id="stock-search-results" hidden><p id="stock-search-status" class="subtle" role="status"></p><div class="table-wrap"><table><thead><tr><th>代码</th><th>股票</th><th>价格</th><th>涨跌幅</th><th></th></tr></thead><tbody id="stock-search-rows"></tbody></table></div></div>
+    </section>
+    <section id="radar-page">
+      <div class="metrics">
+        <article class="market-combined"><div class="market-combined-values"><div class="sh-index-block"><span>上证指数</span><strong id="sh-index"><b id="sh-index-close">—</b><small id="sh-index-change">—</small></strong></div><div><span>沪深京A股 · 涨 / 平 / 跌</span><strong id="breadth"><b id="breadth-up" class="up">—</b> / <b id="breadth-flat">—</b> / <b id="breadth-down" class="down">—</b></strong></div><div class="sh-turnover"><p><span>成交额</span><strong><b id="market-amount">—</b><small id="yesterday-amount">昨日成交额 —</small></strong></p><p id="amount-change-wrap"><span id="amount-change-label">比昨日</span><b id="amount-change">—</b></p></div></div><p class="subtle market-source-line"><time id="sh-index-stamp">等待数据</time><span aria-hidden="true">｜</span><a class="source-link" href="https://quote.eastmoney.com/stockhotmap/" target="_blank" rel="noopener noreferrer">东方财富大盘星图</a></p></article>
+      </div>
+      <div class="toolbar">
+        <div><button class="period active" data-period="1">今日</button><button class="period" data-period="5">5日</button><button class="period" data-period="10">10日</button></div>
+        <div><button class="heat-kind active" data-kind="industry">行业资金流（前10/后10）</button><button class="heat-kind" data-kind="concept">概念资金流（前10/后10）</button></div>
+        <span id="heat-legend">面积＝主力净额｜红入绿出</span>
+      </div>
+      <div class="dashboard-grid">
+        <section class="panel heat-panel"><h2 id="heat-title">行业热力图</h2><div id="heatmap"></div></section>
+      </div>
+      <section class="panel detail-panel">
+        <div class="panel-title"><div><h2 id="detail-name">选择一个板块</h2><p id="detail-meta">点击热力图查看内部强势个股</p></div><button id="watch-sector" disabled>关注板块</button></div>
+        <div class="stock-filters" aria-label="股票市场筛选">
+          <div class="market-buttons">
+            <button class="market active" data-market="all">全部</button>
+            <button class="market" data-market="main">主板（普通）</button>
+            <button class="market" data-market="gem">创业板</button>
+            <button class="market" data-market="star">科创板</button>
+            <button class="market" data-market="bse">北交所</button>
+          </div>
+          <label><input id="exclude-st" type="checkbox"> 排除 ST</label>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>代码</th><th>股票</th><th>涨跌幅</th><th>价格</th><th>成交额</th><th>换手率</th><th>市盈率</th><th></th></tr></thead><tbody id="stocks"><tr><td colspan="8" class="empty">尚未选择板块</td></tr></tbody></table></div>
+      </section>
+      <section class="panel market-signals market-signals-bottom">
+        <div class="panel-title"><h2>大盘异动</h2><button id="refresh-board-activity">更新大盘异动</button></div>
+        <p id="board-activity-status" class="subtle" role="status">等待读取缓存</p>
+        <p class="subtle">来源：东方财富｜前30｜板块可能重叠</p>
+        <div class="table-wrap"><table><thead><tr><th>板块</th><th>涨跌幅</th><th>主力净流入</th><th>异动总次数</th><th>异动最频繁个股</th><th>主要异动类型</th><th>关注</th></tr></thead><tbody id="board-activity-rows"></tbody></table></div>
+      </section>
+    </section>
+    <section id="watch-page" hidden>
+      <section class="panel"><div class="panel-title watch-title-row"><h2>关注池 · 3个月</h2><div class="watch-title-tools"><span id="watch-link-status" hidden></span><span class="subtle">行情：东方财富 / 本地缓存｜期限与关联：本地</span><button id="clear-watch-selection">清除高亮</button><button id="refresh-watch-links">更新关联</button></div></div>
+        <div class="watch-grid">
+          <section><h3 id="watch-sector-count">板块</h3><div class="table-wrap"><table><thead><tr><th>名称 / 代码</th><th>最新</th><th id="watch-sector-pct-sort-head" aria-sort="descending"><button class="watch-sort" data-watch-sort="sector" data-sort-field="pct">今日涨跌 ▼</button></th><th id="watch-sector-streak-sort-head" aria-sort="none"><button class="watch-sort" data-watch-sort="sector" data-sort-field="streak">连续表现</button></th><th>关注至</th><th></th></tr></thead><tbody id="watch-sectors"></tbody></table></div></section>
+          <section><h3 id="watch-stock-count">个股</h3><div class="table-wrap"><table><thead><tr><th>名称 / 代码</th><th>最新价</th><th id="watch-stock-pct-sort-head" aria-sort="descending"><button class="watch-sort" data-watch-sort="stock" data-sort-field="pct">今日涨跌 ▼</button></th><th id="watch-stock-streak-sort-head" aria-sort="none"><button class="watch-sort" data-watch-sort="stock" data-sort-field="streak">连续表现</button></th><th id="watch-stock-trend-sort-head" aria-sort="none"><button class="watch-sort" data-watch-sort="stock" data-sort-field="trend" title="同时满足：近5日涨幅 >10%、≥3涨、距最高收盘 ≥0、今日涨幅 >0；点击排序">短期走势</button></th><th>关注至</th><th></th></tr></thead><tbody id="watch-stocks"></tbody></table></div></section>
+        </div>
+      </section>
+    </section>
+    <section id="candidate-page" hidden>
+      <section class="panel">
+        <div class="machine-header">
+          <div class="machine-heading-row">
+            <div class="machine-heading-title"><h2>关注候选板块</h2><span id="candidate-link-status" hidden></span></div>
+            <div class="machine-heading-actions"><button id="clear-candidate-selection">清除高亮</button><button id="refresh-candidate">更新候选</button></div>
+          </div>
+          <div class="machine-info-grid">
+            <section><h3>最近筛选窗口</h3><p id="candidate-status" class="pool-status">等待读取</p><p class="machine-info-note">仅统计自动机选时段</p></section>
+            <section><h3>筛选规则</h3><p>仅从当前“机选关注”中保留：最近 2 个完整交易日内，在 10:30、14:00、15:30 共 6 个机选快照中每次都入池的板块与个股。</p></section>
+            <section><h3>数据完整度</h3><p id="candidate-coverage">等待读取</p><p class="machine-info-note">手动“立即机选”不计入时段历史</p></section>
+          </div>
+        </div>
+        <div class="watch-grid">
+          <section><h3 id="candidate-sector-count">板块（0）</h3><div class="table-wrap"><table><thead><tr><th>名称 / 代码</th><th>最新</th><th id="candidate-sector-pct-sort-head" aria-sort="descending"><button class="watch-sort" data-candidate-sort="sector" data-sort-field="pct">今日涨跌 ▼</button></th><th id="candidate-sector-streak-sort-head" aria-sort="none"><button class="watch-sort" data-candidate-sort="sector" data-sort-field="streak">连续表现</button></th><th>最新机选时间</th><th></th></tr></thead><tbody id="candidate-sectors"></tbody></table></div></section>
+          <section><h3 id="candidate-stock-count">个股（0）</h3><div class="table-wrap"><table><thead><tr><th>名称 / 代码</th><th>最新价</th><th id="candidate-stock-pct-sort-head" aria-sort="descending"><button class="watch-sort" data-candidate-sort="stock" data-sort-field="pct">今日涨跌 ▼</button></th><th id="candidate-stock-streak-sort-head" aria-sort="none"><button class="watch-sort" data-candidate-sort="stock" data-sort-field="streak">连续表现</button></th><th>最新机选时间</th><th></th></tr></thead><tbody id="candidate-stocks"></tbody></table></div></section>
+        </div>
+      </section>
+    </section>
+    <section id="machine-page" hidden>
+      <section class="panel">
+        <div class="machine-header">
+          <div class="machine-heading-row">
+            <div class="machine-heading-title"><h2>机选关注</h2><span id="machine-link-status" hidden></span></div>
+            <div class="machine-heading-actions"><button id="clear-machine-selection">清除高亮</button><button id="refresh-machine">立即机选</button></div>
+          </div>
+          <div class="machine-info-grid">
+            <section><h3>上次机选时间</h3><p id="machine-status">等待读取</p><p class="machine-info-note">自动机选：10:30 / 14:00 / 15:30</p></section>
+            <section><h3>筛选规则</h3><p>行业、概念分别取东方财富今日∩5日主力净流入 Top20，两个周期净流入均&gt;0、板块当日涨跌≥0；主板、排除 ST/*ST、今日上涨，5日涨幅&gt;10%、≥3涨、距5日最高收盘≥0；仅保留有匹配个股的板块。</p></section>
+            <section><h3>通知规则</h3><p>随10分钟行情更新：上证指数涨跌幅绝对值≥1%，上涨/下跌股票占比≥70%；机选个股较上次更新急涨≥3个百分点、急跌≥2个百分点，或由上涨转为非上涨。15:10发送收盘汇总。</p></section>
+          </div>
+        </div>
+        <div class="watch-grid">
+          <section><h3 id="machine-sector-count">板块（0）</h3><div class="table-wrap"><table><thead><tr><th>名称 / 代码</th><th>最新</th><th id="machine-sector-pct-sort-head" aria-sort="descending"><button class="watch-sort" data-machine-sort="sector" data-sort-field="pct">今日涨跌 ▼</button></th><th id="machine-sector-streak-sort-head" aria-sort="none"><button class="watch-sort" data-machine-sort="sector" data-sort-field="streak">连续表现</button></th><th>机选时间</th><th></th></tr></thead><tbody id="machine-sectors"></tbody></table></div></section>
+          <section><h3 id="machine-stock-count">个股（0）</h3><div class="table-wrap"><table><thead><tr><th>名称 / 代码</th><th>最新价</th><th id="machine-stock-pct-sort-head" aria-sort="descending"><button class="watch-sort" data-machine-sort="stock" data-sort-field="pct">今日涨跌 ▼</button></th><th id="machine-stock-streak-sort-head" aria-sort="none"><button class="watch-sort" data-machine-sort="stock" data-sort-field="streak">连续表现</button></th><th>机选时间</th><th></th></tr></thead><tbody id="machine-stocks"></tbody></table></div></section>
+        </div>
+      </section>
+    </section>
+    <section id="notices-page" hidden>
+      <div class="notice-tools"><h2>刷新失败与警告</h2><div><button id="reload-notices">更新通知</button><button id="copy-notices">复制全部</button><label><input type="checkbox" id="auto-notices" checked> 自动更新</label></div></div>
+      <p class="subtle">保留最近500条 · 最新在前 · 后续刷新成功不会删除历史通知 · 取消自动更新可固定页面截图</p>
+      <p id="notice-current">正在读取刷新状态…</p>
+      <p id="notice-status" role="status">正在读取通知…</p>
+      <p id="notice-copy-status" role="status"></p>
+      <textarea id="notice-copy-text" aria-label="通知文本，可全选复制" readonly hidden></textarea>
+      <div id="notice-list"></div>
+      <button id="more-notices" hidden>显示更多</button>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="stock-dialog" aria-labelledby="stock-dialog-title">
+    <div class="panel-title"><h2 id="stock-dialog-title">行情速览</h2><button id="close-stock-dialog">关闭 ×</button></div>
+    <p id="stock-dialog-status" class="subtle" role="status"></p>
+    <div class="detail-actions"><button id="refresh-stock-quote">更新行情</button><button id="refresh-stock-detail">更新日线</button><button id="watch-stock-detail">加入关注池</button></div>
+    <section id="stock-short-trend" class="short-trend" aria-labelledby="stock-short-trend-title" hidden>
+      <div class="short-trend-heading"><h3 id="stock-short-trend-title">短期走势</h3><span id="stock-short-trend-period" class="subtle"></span></div>
+      <div id="stock-short-trend-metrics" class="stock-quick-grid short-trend-grid"></div>
+      <ol id="stock-short-trend-days" class="short-trend-days" aria-label="每日涨跌，按交易日从早到晚排列"></ol>
+      <p id="stock-short-trend-note" class="subtle" role="status"></p>
+    </section>
+    <div id="stock-quick-metrics" class="stock-quick-grid"></div>
+    <p id="stock-detail-metrics" class="detail-summary"></p>
+    <div id="stock-sector-tags" class="stock-sector-tags"></div>
+    <div class="detail-chart-title"><h3>价格走势</h3><div><button class="detail-range" data-range="20">20日</button><button class="detail-range active" data-range="60">60日</button><button class="detail-range" data-range="120">120日</button></div></div>
+    <div id="stock-price-chart" style="height:330px"></div>
+    <div id="stock-volume-chart" style="height:180px"></div><p class="subtle">东方财富｜20日均量本地计算</p>
+    <div class="detail-chart-title"><h3>相对表现</h3><label>对比 <select id="stock-comparison"></select></label></div>
+    <p id="stock-comparison-note" class="subtle"></p>
+    <div id="stock-compare-chart" style="height:250px"></div>
+    <p id="stock-detail-links"></p>
+    <p class="subtle">历史数据，仅供参考｜外部资料不下载｜缓存自动清理</p>
+  </dialog>
+  <script src="/notice-client.js?v=20261006-notice-tab"></script>
+  <script src="/refresh-notices.js?v=20261006-notice-tab"></script>
+  <script src="/app.js?v=20261012-candidate-pool"></script>
+  <script src="/detail.js?v=20260926-notices"></script>
+</body>
+</html>

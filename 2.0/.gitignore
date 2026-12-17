@@ -1,0 +1,17 @@
+.venv/
+.deps/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+data/
+reports/
+output/
+*.log
+
+/config.toml
+/start.sh
+.env
+.env.*
+!.env.example
+*.key
+*.pem

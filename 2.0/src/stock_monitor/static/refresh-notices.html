@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>刷新通知 · 板块雷达</title>
+  <link rel="stylesheet" href="/app.css?v=20260926-notices">
+  <style>
+    .notice-tools,.notice-heading{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    .notice-tools{margin:0 0 12px}.notice-tools>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .notice-tools button,.notice-heading button{border-color:var(--line);color:var(--text)}
+    .notice-card{margin-bottom:16px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+    .notice-heading h2{margin:0}.notice-heading time{color:var(--muted);font-size:13px}
+    .notice-message,.notice-detail{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin-top:12px}
+    .notice-detail{font-size:13px;color:var(--muted)}
+    #notice-copy-text{width:100%;min-height:180px;background:var(--bg);color:var(--text);margin-bottom:16px;padding:12px}
+    #notice-status{margin:12px 0;color:var(--muted)}#notice-copy-status{margin-bottom:12px}
+    #notice-current{margin:12px 0;padding:12px 16px;border:1px solid var(--line);border-radius:8px}
+    .notice-empty{padding:32px;text-align:center;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header><div><h1>板块雷达</h1><p>刷新记录随时可查</p></div><nav>
+    <a class="nav-tool-link" href="/">返回行情</a>
+    <a class="nav-tool-link" href="/dfcf-test">数据源诊断</a>
+    <a class="nav-tool-link" href="/refresh-notices" aria-current="page">刷新通知</a>
+  </nav></header>
+  <main>
+    <div class="notice-tools"><h2>刷新失败与警告</h2><div><button id="reload-notices">更新通知</button><button id="copy-notices">复制全部</button><label><input type="checkbox" id="auto-notices" checked> 自动更新</label></div></div>
+    <p class="subtle">保留最近500条 · 最新在前 · 后续刷新成功不会删除历史通知 · 取消自动更新可固定页面截图</p>
+    <p id="notice-current">正在读取刷新状态…</p>
+    <p id="notice-status" role="status">正在读取通知…</p>
+    <p id="notice-copy-status" role="status"></p>
+    <textarea id="notice-copy-text" aria-label="通知文本，可全选复制" readonly hidden></textarea>
+    <div id="notice-list"></div>
+    <button id="more-notices" hidden>显示更多</button>
+  </main>
+  <script src="/notice-client.js?v=20260926-notices"></script>
+  <script src="/refresh-notices.js?v=20260926-notices"></script>
+</body>
+</html>
